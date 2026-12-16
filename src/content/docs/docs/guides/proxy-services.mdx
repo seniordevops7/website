@@ -1,0 +1,196 @@
+---
+title: Apps without OIDC
+description: Put an authentication proxy in front of an app that can't sign people in with Pocket ID, and let Pocket ID decide who gets through.
+seoTitle: Protect apps without OIDC with OAuth2 Proxy, Tinyauth, Caddy or Traefik
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import ProxyAuthFlow from '../../../../components/diagrams/ProxyAuthFlow.astro';
+
+Some apps have no sign-in at all, and others only have their own password form.
+Pocket ID only speaks OpenID Connect, so it can't protect those by itself.
+That's what an authentication proxy is for.
+
+<ProxyAuthFlow />
+
+To Pocket ID, the proxy is a client like any other.
+The examples below protect IT-Tools at `https://tools.example.com`.
+
+## Create the client for the proxy
+
+<Steps>
+
+1. Go to **Administration → Clients** and click **Add client**.
+2. Give it a **Name** and leave **Client type** on **Confidential**.
+   People see the name when they sign in, so the app's name works well for a proxy that guards one app.
+3. Paste the proxy's callback URL into **Callback URL**.
+   Each tab below lists it.
+4. Click **Create client**.
+5. Copy the **Client secret** right away, because Pocket ID only shows it once.
+   The **Client ID** and **Issuer** are in the **Connection details** card on the same page.
+6. Open the **Access** tab and pick who may pass under [**Who can sign in**](/docs/setup/connect-an-app#who-can-sign-in).
+   A new client lets nobody in until you do.
+
+</Steps>
+
+To spare people the **Allow access** screen on their first visit, turn on **Skip consent screen** under **General → Advanced → Authorization**.
+
+## Set up the proxy
+
+Already run Traefik or Caddy? Pick that tab.
+Otherwise, OAuth2 Proxy sits in front of any app.
+
+<Tabs>
+<TabItem label="OAuth2 Proxy">
+
+Callback URL: `https://tools.example.com/oauth2/callback`
+
+```yaml title="docker-compose.yml" {12}
+services:
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    environment:
+      OAUTH2_PROXY_PROVIDER: oidc
+      OAUTH2_PROXY_OIDC_ISSUER_URL: https://id.example.com
+      OAUTH2_PROXY_CLIENT_ID: <client ID>
+      OAUTH2_PROXY_CLIENT_SECRET: <client secret>
+      OAUTH2_PROXY_REDIRECT_URL: https://tools.example.com/oauth2/callback
+      OAUTH2_PROXY_SCOPE: openid email profile groups
+      OAUTH2_PROXY_EMAIL_DOMAINS: "*"
+      OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL: "true"
+      # Generate with: openssl rand -base64 32 | tr -- '+/' '-_'
+      OAUTH2_PROXY_COOKIE_SECRET: <random secret>
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_UPSTREAMS: http://it-tools:80
+```
+
+Then point your reverse proxy for `tools.example.com` at `oauth2-proxy:4180` instead of the app.
+
+:::note[Why the unverified email line]
+OAuth2 Proxy turns people away when their email isn't marked as verified.
+In Pocket ID, addresses start out unverified unless **Treat new addresses as verified** is on (**Administration → Configuration → Email**).
+The highlighted line stops that, and with `OAUTH2_PROXY_EMAIL_DOMAINS` set to `*` the address doesn't decide who gets in anyway: Pocket ID does.
+:::
+
+All options are in the [OAuth2 Proxy docs](https://oauth2-proxy.github.io/oauth2-proxy/configuration/overview/).
+
+</TabItem>
+<TabItem label="Tinyauth">
+
+Callback URL: `https://auth.example.com/api/oauth/callback/pocketid`
+
+```yaml title="docker-compose.yml"
+services:
+  tinyauth:
+    environment:
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTID: <client ID>
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTSECRET: <client secret>
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_AUTHURL: https://id.example.com/authorize
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_TOKENURL: https://id.example.com/api/oidc/token
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_USERINFOURL: https://id.example.com/api/oidc/userinfo
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_REDIRECTURL: https://auth.example.com/api/oauth/callback/pocketid
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_SCOPES: openid email profile groups
+      TINYAUTH_OAUTH_PROVIDERS_POCKETID_NAME: Pocket ID
+```
+
+Tinyauth takes each endpoint on its own line, so click **Show all endpoints** in **Connection details** to copy them.
+One Tinyauth can guard many apps with this one client.
+Putting it in front of your apps is covered in its [getting started guide](https://tinyauth.app/docs/getting-started/).
+
+</TabItem>
+<TabItem label="caddy-security">
+
+Callback URL: `https://auth.example.com/auth/oauth2/generic/authorization-code-callback`
+
+This is the identity provider part of the Caddyfile, for a portal at `https://auth.example.com/auth/`:
+
+```txt title="Caddyfile"
+{
+	security {
+		oauth identity provider generic {
+			driver generic
+			realm generic
+			client_id {env.POCKET_ID_CLIENT_ID}
+			client_secret {env.POCKET_ID_CLIENT_SECRET}
+			scopes openid email profile groups
+			issuer https://id.example.com
+			metadata_url https://id.example.com/.well-known/openid-configuration
+		}
+	}
+}
+```
+
+The portal and the policy that guards each app come straight from caddy-security's [generic OpenID Connect example](https://docs.authcrunch.com/docs/authenticate/oauth/backend-oauth2-0000-generic).
+Pocket ID's groups arrive there as roles.
+
+By default, caddy-security needs an email in the ID token, so people without an email address in Pocket ID can't sign in through it.
+
+</TabItem>
+<TabItem label="Traefik">
+
+Traefik has two good options.
+The traefik-oidc-auth plugin is a middleware you add to each app.
+Traefik Forward Auth is a small service that signs people in for many apps at once.
+
+**Plugin.** Callback URL: `https://tools.example.com/oidc/callback`
+
+```yaml title="dynamic.yml"
+http:
+  middlewares:
+    oidc-auth:
+      plugin:
+        traefik-oidc-auth:
+          Provider:
+            Url: "https://id.example.com/"
+            ClientId: "<client ID>"
+            ClientSecret: "<client secret>"
+          Scopes: ["openid", "profile", "email", "groups"]
+```
+
+The plugin's [Pocket ID page](https://traefik-oidc-auth.sevensolutions.cc/docs/identity-providers/pocket-id) also asks you to add the same URL under **General → Advanced → Sign-out → Logout callback URLs**, or signing out won't work.
+
+**Forward auth.** Callback URL: `https://auth.example.com/portals/main/oauth2/callback`
+
+```yaml title="tfa-config.yaml"
+server:
+  domains:
+    - domain: "example.com"
+      authHost: "auth.example.com"
+
+portals:
+  - name: "main"
+    providers:
+      - pocketID:
+          endpoint: "https://id.example.com"
+          clientID: "<client ID>"
+          clientSecret: "<client secret>"
+```
+
+The rest is in the [Traefik Forward Auth Pocket ID guide](https://traefik-forward-auth.italypaleale.me/providers/pocket-id/).
+It can also skip the secret and use [federated client credentials](/docs/guides/client-authentication) instead.
+
+</TabItem>
+</Tabs>
+
+## Decide who gets in
+
+The simplest gate is the one from step 6.
+Anyone outside the allowed groups stays on Pocket ID and sees *You're not allowed to access this service*.
+
+Still, that list belongs to the client, so several apps behind one proxy all share it.
+For a rule per app, use the proxy's own group check, which matches the group **Name** that the `groups` claim carries.
+
+| Proxy | Group check |
+| --- | --- |
+| OAuth2 Proxy | `OAUTH2_PROXY_ALLOWED_GROUPS: family` |
+| Tinyauth | the label `tinyauth.apps.<app>.oauth.groups: family` |
+| caddy-security | a `transform user` that matches the role, and `allow roles` in the policy |
+| traefik-oidc-auth | `Authorization` → `AssertClaims` on `groups` |
+
+## When it doesn't work
+
+| What you see | What to check |
+| --- | --- |
+| **Sign-in failed** with "The redirect_uri '…' is not registered for this client." | The callback URL in Pocket ID has to match what the proxy sends, trailing slash included. See [Callback URLs](/docs/advanced/callback-url-wildcards). |
+| *You're not allowed to access this service* | The person isn't in an allowed group, or no group is allowed yet. Check the client's **Access** tab. |
+| The proxy can't load the discovery document | The proxy has to reach `https://id.example.com` itself, from wherever it runs. While Pocket ID starts, it answers `503` with `Pocket ID is starting`, so start the proxy once Pocket ID is up. |

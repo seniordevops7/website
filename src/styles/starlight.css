@@ -1,0 +1,480 @@
+/*
+ * Docs pages: the app's look on top of Starlight's layout, as one calm page with Young Serif for titles, DM Sans for text, and gray fills and hairlines
+ * These rules reach into markup that Starlight renders, where utility classes can't go, so they stay plain CSS and unlayered to beat Starlight's own layers
+ */
+:root {
+	--sl-line-height: 1.65;
+	--sl-text-h2: 1.625rem;
+	--sl-text-h3: 1.125rem;
+	--sl-text-h4: 1rem;
+	/* A see-through chip, so inline code keeps its edge on the page, in a table header and in an aside alike */
+	--sl-color-bg-inline-code: color-mix(in srgb, var(--sl-color-white) 9%, transparent);
+	--sl-content-width: 46rem;
+	--sl-nav-height: calc(4rem + var(--banner-height, 0px));
+	--radius: 1rem;
+}
+
+/* Translucent ink for hover, which reads the same on the page and on the background around it */
+:root {
+	--fill-hover: rgb(255 255 255 / 0.07);
+}
+:root[data-theme='light'] {
+	--fill-hover: rgb(0 0 0 / 0.05);
+}
+
+/* Header: the mark and the name as the app's header and the landing page show them */
+.page > .header {
+	border-bottom-color: var(--sl-color-hairline);
+}
+.site-title {
+	gap: 0.5rem;
+	color: var(--sl-color-white);
+}
+.site-title img {
+	height: 1.5rem;
+	width: auto;
+}
+.site-title span {
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: -0.01em;
+	color: var(--sl-color-white);
+}
+
+/*
+ * The header slides away while the reader scrolls down and comes back on the way up, see the script in Header.astro
+ * The sidebars and the table of contents bar move up into its place, and it stays while a keyboard user is inside it
+ */
+.page > .header {
+	transition: translate 0.2s ease;
+}
+.sidebar-pane,
+mobile-starlight-toc nav {
+	transition: top 0.2s ease;
+}
+.right-sidebar {
+	transition: padding-top 0.2s ease;
+}
+:root[data-header-hidden]:not(:has(.page > .header :focus-visible)) .page > .header {
+	translate: 0 -100%;
+}
+:root[data-header-hidden]:not(:has(.page > .header :focus-visible))
+	:is(.sidebar-pane, mobile-starlight-toc nav) {
+	top: 0;
+}
+:root[data-header-hidden]:not(:has(.page > .header :focus-visible)) .right-sidebar {
+	padding-top: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+	:is(.page > .header, .sidebar-pane, mobile-starlight-toc nav, .right-sidebar) {
+		transition: none;
+	}
+}
+
+/* Search: a field in the page's color with a hairline around it, which stands out on the background */
+site-search > button[data-open-modal] {
+	height: 2.5rem;
+	padding-inline: 0.875rem 0.5rem;
+	border: 0;
+	border-radius: 0.75rem;
+	background-color: var(--surface);
+	color: var(--sl-color-gray-3);
+	box-shadow: 0 0 0 1px var(--surface-border);
+	transition: color 0.12s ease;
+}
+site-search > button[data-open-modal]:hover {
+	color: var(--sl-color-white);
+}
+/* On mobile the search button is only an icon, so it becomes the same filled tile as the menu button next to it */
+@media (max-width: 49.9375rem) {
+	site-search > button[data-open-modal] {
+		justify-content: center;
+		width: var(--sl-menu-button-size);
+		height: var(--sl-menu-button-size);
+		padding: 0;
+		background-color: var(--surface-muted);
+		color: var(--sl-color-white);
+		box-shadow: none;
+		font-size: 1rem;
+	}
+}
+site-search > button[data-open-modal] kbd {
+	border: 0;
+	border-radius: 0.375rem;
+	background-color: var(--surface-muted);
+	padding-inline: 0.5rem;
+}
+site-search dialog {
+	border-radius: 1.25rem;
+}
+
+/* Sidebar: muted rows without boxes, the group names in the display face and a bar before the current page */
+.sidebar-content {
+	padding: 0.75rem;
+}
+.sidebar-content .top-level > li + li {
+	margin-top: 0.5rem;
+}
+.sidebar-content :is(a, summary) {
+	padding: 0.375rem 0.75rem;
+}
+.sidebar-content .group-label .large {
+	font-family: var(--font-display);
+	font-size: 1rem;
+	font-weight: 400;
+	color: var(--sl-color-white);
+}
+.sidebar-content a {
+	position: relative;
+	padding-inline-start: 1.5rem;
+	background-color: transparent;
+	font-size: var(--sl-text-sm);
+	font-weight: 400;
+	color: var(--sl-color-gray-3);
+	transition: color 0.12s ease;
+}
+.sidebar-content a:hover,
+.sidebar-content a[aria-current='page'] {
+	background-color: transparent;
+	color: var(--sl-color-white);
+}
+.sidebar-content a[aria-current='page'] {
+	font-weight: 500;
+}
+.sidebar-content a[aria-current='page']::before {
+	content: '';
+	position: absolute;
+	inset-block: 0.375rem;
+	inset-inline-start: 0.75rem;
+	width: 3px;
+	border-radius: 1px;
+	background-color: currentColor;
+} /* Pages line up under their group without Starlight's guide line */
+.sidebar-content ul ul li {
+	margin-inline-start: 0;
+	border-inline-start: 0;
+	padding-inline-start: 0;
+}
+
+/* On wide screens the sidebar sits on the page itself, without a fill or a line, at the width of the app's navigation */
+@media (min-width: 50rem) {
+	:root {
+		--sl-sidebar-width: 16.5rem;
+	}
+	.sidebar-pane {
+		border: 0;
+		background-color: transparent;
+	}
+}
+/* Starlight widens the text of pages without the sidebar, which makes the lines of a blog post too long to read comfortably */
+:root[data-has-toc]:not([data-has-sidebar]) {
+	--sl-content-width: 46rem;
+}
+/*
+ * With a table of contents, the text sits in the middle of the window, between the sidebar and a right column of the same width
+ * Starlight would push the text and the table of contents together, which leaves the room on the far right empty
+ * Pages without the sidebar, like blog posts, keep an empty column in its place so their text is centered too
+ */
+@media (min-width: 72rem) {
+	:root[data-has-toc] .main-pane {
+		--sl-content-margin-inline: auto;
+		width: calc(100% - var(--sl-sidebar-width));
+	}
+	:root[data-has-toc]:not([data-has-sidebar]) .main-pane {
+		padding-inline-start: var(--sl-sidebar-width);
+	}
+	.right-sidebar-container {
+		width: var(--sl-sidebar-width);
+	}
+	/* Starlight makes the fixed sidebar as wide as the window, so anchoring it to the right edge shrinks it to the table of contents there */
+	.right-sidebar {
+		inset-inline-end: var(--layout-offset);
+		width: auto;
+		border-inline-start: 0;
+	}
+	.right-sidebar-panel {
+		padding-top: 2.75rem;
+	}
+}
+
+/*
+ * On screens wider than 1440px the layout stops growing and stays in the middle, so the sidebar, the text and the table of contents keep close together
+ * The header's content lines up with the same edges, while its bar and the banners above it still span the window
+ */
+:root {
+	--layout-offset: 0px;
+}
+@media (min-width: 90rem) {
+	:root {
+		--layout-offset: calc((100vw - 90rem) / 2);
+	}
+	.page > .header {
+		padding-inline: calc(var(--sl-nav-pad-x) + var(--layout-offset));
+	}
+	.sidebar-pane {
+		inset-inline-start: var(--layout-offset);
+	}
+	.main-frame {
+		padding-inline: calc(var(--sl-content-inline-start) + var(--layout-offset)) var(--layout-offset);
+	}
+}
+
+/* Page content: the title and the text share one column without a line between them, as on the app's pages */
+.content-panel + .content-panel {
+	border-top: 0;
+	padding-top: 0.5rem;
+}
+/* Young Serif has a single weight, so section headings stay at it instead of getting a synthesized bold */
+.sl-markdown-content h2 {
+	margin-top: 3rem;
+	font-family: var(--font-display);
+	font-weight: 400;
+	letter-spacing: -0.01em;
+}
+.sl-markdown-content :is(h3, h4, h5, h6) {
+	font-weight: 600;
+}
+.sl-markdown-content h3 {
+	margin-top: 2rem;
+}
+
+/* Links are text with an underline, the way the app's links look */
+.sl-markdown-content a:not(:where(.not-content *)):not(.sl-link-card) {
+	color: var(--sl-color-white);
+	font-weight: 500;
+	text-decoration: underline;
+	text-decoration-color: var(--sl-color-gray-4);
+	text-underline-offset: 0.22em;
+	text-decoration-thickness: 1px;
+	transition: text-decoration-color 0.12s ease;
+}
+.sl-markdown-content a:not(:where(.not-content *)):not(.sl-link-card):hover {
+	text-decoration-color: currentColor;
+}
+.sl-markdown-content .sl-link-card {
+	text-decoration: none;
+}
+.sl-markdown-content strong {
+	color: var(--sl-color-white);
+}
+
+/* Inline code sits in a soft chip, except in components that style their own code, like the API reference */
+.sl-markdown-content :not(pre) > code:not(:where(.not-content *)) {
+	border: 0;
+	border-radius: 0.375rem;
+	padding: 0.15em 0.4em;
+	font-size: 0.85em;
+	color: var(--sl-color-white);
+}
+
+/* Asides: a rule in the kind's color beside the text instead of a filled box, with the title and the icon in that color */
+.starlight-aside {
+	border: 0;
+	border-inline-start: 2px solid var(--sl-color-asides-text-accent);
+	border-radius: 0;
+	background-color: transparent;
+	padding: 0.125rem 0 0.125rem 1.125rem;
+	color: var(--sl-color-gray-2);
+}
+.starlight-aside--note {
+	--sl-color-asides-text-accent: var(--sl-color-white);
+}
+.starlight-aside--tip {
+	--sl-color-asides-text-accent: #83d494;
+}
+.starlight-aside--caution {
+	--sl-color-asides-text-accent: #f5ca7a;
+}
+.starlight-aside--danger {
+	--sl-color-asides-text-accent: #ff8f8d;
+}
+:root[data-theme='light'] .starlight-aside--tip {
+	--sl-color-asides-text-accent: #206b38;
+}
+:root[data-theme='light'] .starlight-aside--caution {
+	--sl-color-asides-text-accent: #864e18;
+}
+:root[data-theme='light'] .starlight-aside--danger {
+	--sl-color-asides-text-accent: #b32228;
+}
+.starlight-aside__title {
+	font-size: var(--sl-text-sm);
+}
+.starlight-aside__content a {
+	color: var(--sl-color-white);
+}
+
+/* Steps: numbered in the display face like a printed list, without a guide line between them */
+.sl-steps > li::before {
+	content: counter(steps-counter) '.';
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--sl-color-white);
+	font-family: var(--font-display);
+	font-size: 1.125rem;
+	font-weight: 400;
+}
+.sl-steps > li::after {
+	display: none;
+}
+
+/* Tables: a rounded card with a filled header row and hairlines between rows.
+   Starlight renders tables as scrollable blocks, so the card shrinks to its rows instead of leaving an empty strip beside them */
+.sl-markdown-content table:not(:where(.not-content *)) {
+	width: fit-content;
+	max-width: 100%;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--radius);
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: var(--sl-text-sm);
+}
+.sl-markdown-content th:not(:where(.not-content *)) {
+	background-color: var(--sl-color-gray-7);
+	font-weight: 500;
+	color: var(--sl-color-white);
+}
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+	border: 0;
+	border-bottom: 1px solid var(--sl-color-hairline);
+	padding: 0.65rem 0.9rem;
+}
+.sl-markdown-content tr:last-child td:not(:where(.not-content *)) {
+	border-bottom: 0;
+}
+
+/* Code frames: shell blocks without a title lose the empty terminal title bar, and titled frames keep only the title */
+/* Starlight fills the frames with its own grays per theme, which win over the colors in the config, so the code fill is set here */
+.expressive-code .frame {
+	--ec-frm-edBg: var(--code-bg);
+	--ec-frm-trmBg: var(--code-bg);
+	--ec-frm-edActTabBg: var(--code-bg);
+}
+.expressive-code .frame.is-terminal:not(.has-title) > .header {
+	display: none;
+}
+/* The copy button would still start below the hidden title bar, which pushes it out of one-line blocks, so it moves up to the top of the code */
+.expressive-code .frame.is-terminal:not(.has-title) .copy {
+	inset-block-start: 0.4375rem;
+}
+.expressive-code .frame.is-terminal:not(.has-title) > pre {
+	border-top-left-radius: var(--ec-brdRad);
+	border-top-right-radius: var(--ec-brdRad);
+}
+.expressive-code .frame .header {
+	font-family: var(--font-sans);
+	font-weight: 500;
+}
+/* The copy button is a quiet icon without an outline, since browsers without hover show it on every block at once */
+.expressive-code {
+	--ec-frm-inlBtnBrdOpa: 0;
+}
+.expressive-code .copy button {
+	border-radius: 0.5rem;
+}
+
+/* Tabs: the active tab is marked in the text color, as in the app */
+starlight-tabs [role='tablist'] {
+	border-bottom-color: var(--sl-color-hairline);
+}
+starlight-tabs [role='tab'] {
+	font-size: var(--sl-text-sm);
+	font-weight: 500;
+	color: var(--sl-color-gray-3);
+}
+starlight-tabs [role='tab'][aria-selected='true'] {
+	border-color: var(--sl-color-white);
+	color: var(--sl-color-white);
+}
+
+/* Cards and link cards: flat rounded cards with a hairline, which take a gray fill under the pointer */
+.sl-markdown-content :is(.card, .sl-link-card) {
+	border: 1px solid var(--surface-border);
+	border-radius: 1.25rem;
+	background-color: var(--surface);
+	box-shadow: none;
+}
+.sl-markdown-content .sl-link-card {
+	padding: 1.125rem 1.25rem;
+	transition: background-color 0.12s ease;
+}
+.sl-markdown-content .sl-link-card:hover {
+	border-color: var(--surface-border);
+	background-color: var(--sl-color-gray-7);
+}
+.sl-markdown-content .sl-link-card .title {
+	font-size: var(--sl-text-base);
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+.sl-markdown-content .sl-link-card .description {
+	color: var(--sl-color-gray-3);
+}
+
+/* Right-hand table of contents: a quiet label, and the current heading in the text color */
+starlight-toc a[aria-current='true'],
+mobile-starlight-toc a[aria-current='true'] {
+	color: var(--sl-color-white);
+	font-weight: 500;
+}
+starlight-toc h2,
+mobile-starlight-toc h2 {
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: var(--sl-color-gray-3);
+}
+
+/* Previous and next links as flat cards with the page's name in the display face */
+.pagination-links a {
+	border: 1px solid var(--surface-border);
+	border-radius: 1.25rem;
+	background-color: var(--surface);
+	box-shadow: none;
+	color: var(--sl-color-white);
+	transition: background-color 0.12s ease;
+}
+.pagination-links a:hover {
+	border-color: var(--surface-border);
+	background-color: var(--sl-color-gray-7);
+}
+.pagination-links a .link-title {
+	font-family: var(--font-display);
+	font-size: var(--sl-text-xl);
+	font-weight: 400;
+}
+
+/* Embedded videos keep their aspect ratio at every width */
+.sl-markdown-content iframe[src*='youtube'] {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	border: 0;
+	border-radius: var(--radius);
+}
+
+/* Splash pages such as the not-found page: the hero title in the display face and pill buttons, like the landing page */
+.hero h1 {
+	font-family: var(--font-display);
+	font-weight: 400;
+	letter-spacing: -0.02em;
+}
+.sl-link-button {
+	border-radius: 999px;
+}
+.hero > img {
+	width: 100%;
+	max-width: 30rem;
+	aspect-ratio: 4 / 5;
+	object-fit: cover;
+	border-radius: 2rem;
+}
+
+/* The mobile menu button is a filled tile like the search button next to it */
+.sl-menu-button,
+:root[data-theme='light'] .sl-menu-button {
+	border-radius: 0.75rem;
+	background-color: var(--surface-muted);
+	color: var(--sl-color-white);
+	box-shadow: none;
+}

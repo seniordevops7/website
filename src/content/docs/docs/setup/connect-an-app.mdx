@@ -1,0 +1,136 @@
+---
+title: Connect your first app
+description: Add an app to Pocket ID, paste three values into it, choose who may use it, and sign in with your passkey.
+seoTitle: Connect an app to Pocket ID with OIDC
+---
+
+import { Steps, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/Screenshot.astro';
+import Options from '../../../../components/Options.astro';
+import Option from '../../../../components/Option.astro';
+import Sequence from '../../../../components/diagrams/Sequence.astro';
+
+Every app that signs people in with Pocket ID gets its own client.
+Setting one up is mostly copy and paste, in both directions.
+The example here is Immich at `https://photos.example.com`, but any app with an OpenID Connect or OAuth setting works the same way.
+
+<Sequence
+	caption="You carry the values by hand: the callback URL goes to Pocket ID, the client ID, secret and discovery URL go to the app."
+	actors={[
+		{ id: 'app', title: 'Immich', sub: 'photos.example.com' },
+		{ id: 'pid', title: 'Pocket ID', sub: 'id.example.com', key: true }
+	]}
+	messages={[
+		{ from: 'app', to: 'pid', label: 'callback URL, like photos.example.com/auth/login' },
+		{ from: 'pid', to: 'pid', label: 'creates the client' },
+		{ from: 'pid', to: 'app', label: 'client ID and client secret', key: true },
+		{ from: 'pid', to: 'app', label: 'discovery URL', key: true },
+		{ from: 'pid', to: 'pid', label: 'you choose who can sign in' }
+	]}
+/>
+
+## Pick a client type
+
+If the app's settings have a field for a client secret, pick **Confidential**.
+
+<Options>
+	<Option title="Confidential" tag="Default" when="the app runs on a server and asks for a client secret, like Immich or Grafana.">
+		The app keeps a client secret on its server.
+	</Option>
+	<Option title="Public" when="the app runs in the browser, on a phone or on a desktop, where it can't keep a secret.">
+		No secret. Uses PKCE instead, which Pocket ID always turns on for public clients.
+	</Option>
+</Options>
+
+## Create the client
+
+<Steps>
+
+1. Open **Administration → Clients** and click **Add client**.
+
+2. Type `Immich` as the **Name** and leave **Client type** on **Confidential**.
+
+3. Paste `https://photos.example.com/auth/login` into **Callback URL**.
+
+4. Click **Create client**.
+   The client's page opens on the **General** tab.
+
+</Steps>
+
+<Screenshot name="client-create" alt="The Add client sheet with a name, the Confidential client type picked and a callback URL filled in" narrow />
+
+The callback URL is where Pocket ID sends people back after they sign in, and the app's docs tell you what it is.
+It has to match what the app sends, or the sign-in stops with *The redirect_uri … is not registered for this client*.
+Some apps need several, or one per subdomain: see [Callback URLs](/docs/advanced/callback-url-wildcards).
+
+## Copy the values
+
+The **General** tab now shows everything the app needs.
+
+<Screenshot name="client-details" alt="The one-time client secret above the Connection details card with Client ID, Discovery URL, Issuer and all endpoints" />
+
+Copy the **Client secret** first, because Pocket ID shows it only this once.
+Lost it anyway?
+Open the **Credentials** tab and click **Generate secret** for a new one.
+
+Then copy the **Client ID** and the **Discovery URL** from **Connection details**.
+
+## Paste them into the app
+
+In Immich, open **Administration → Settings**, find the OAuth settings and turn them on.
+
+| Immich field | What goes in |
+| --- | --- |
+| Issuer URL | The **Discovery URL**, `https://id.example.com/.well-known/openid-configuration` |
+| Client ID | The **Client ID** |
+| Client Secret | The **Client secret** |
+
+Other apps name these fields differently, but it's always the same three values.
+
+Immich also has callback URLs for linking existing accounts and for its mobile app, which the [Immich guide](/docs/client-examples/immich) lists.
+Add them to **Callback URLs** on the client's **General** tab and click **Save**.
+
+## Who can sign in
+
+A new client lets nobody in, so a fresh app is never open to every account by accident.
+Until you choose, the client page shows **No one can sign in**.
+
+<Steps>
+
+1. Open the client's **Access** tab.
+
+2. Under **Who can sign in**, keep **Selected groups** and tick the groups that may use the app, say **Family**.
+
+3. Click **Save** in the bar at the bottom.
+
+</Steps>
+
+<Screenshot name="client-allowed-groups" alt="The Who can sign in card with Selected groups chosen and the Admins and Family groups ticked" />
+
+Want everyone in?
+Pick **All users** and confirm with **Allow all users**.
+Groups themselves live under [Users and groups](/docs/setup/user-management).
+
+## Test it
+
+Open `https://photos.example.com` in a private window and click Immich's OAuth button.
+First Immich sends you to Pocket ID.
+Then you sign in with your passkey.
+Then Pocket ID asks whether Immich may see your details.
+
+<Screenshot name="consent" alt="The Allow access screen for Immich, signed in as Jason Duval, with Email, Profile and Groups ticked" caption="People can untick what they don't want to share before they continue." />
+
+Click **Continue to Immich** and you're in.
+Pocket ID remembers the answer, so next time it goes straight through unless the app asks for more.
+
+Someone outside the allowed groups never gets this far.
+They see **Sign-in failed** with *You're not allowed to access this service*.
+That includes you, if none of your own groups is ticked.
+
+## Next
+
+<CardGrid>
+	<LinkCard title="Client examples" href="/docs/client-examples" description="Setups for Immich, Jellyfin, Nextcloud and about a hundred more apps." />
+	<LinkCard title="Client settings" href="/docs/guides/clients" description="Logos, launch URLs, secrets, PKCE and the rest of the client page." />
+	<LinkCard title="Scopes and claims" href="/docs/guides/scopes-and-claims" description="What an app learns about the people who sign in." />
+</CardGrid>

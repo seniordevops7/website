@@ -1,0 +1,29 @@
+---
+// A screenshot of Pocket ID in the reader's theme, from the light and dark captures in src/assets/screens/<name>-light and -dark, as PNG or JPEG
+// The captures come from scripts/screenshots, which seeds a fresh instance with demo data, except one-off blog images in src/assets/blog
+// A narrow capture, like a dialog or a single card, sits centered on a tinted stage instead of being stretched to the column
+import { Image } from 'astro:assets';
+import { card, figcaption, screen } from './figure';
+
+interface Props {
+	name: string;
+	alt: string;
+	caption?: string;
+	narrow?: boolean;
+}
+const { name, alt, caption, narrow } = Astro.props;
+
+const light = screen(name, 'light');
+const dark = screen(name, 'dark');
+const sizes = narrow ? '(min-width: 50rem) 28rem, 100vw' : '(min-width: 50rem) 46rem, 100vw';
+const widths = narrow ? [560, 1120] : [800, 1600];
+const img = narrow ? 'mx-auto block h-auto w-full max-w-[28rem]' : 'block h-auto w-full';
+---
+
+<figure class={card}>
+	<div class={narrow ? 'bg-dg-zone px-4 py-6 sm:px-8' : undefined}>
+		<Image src={light} alt={alt} class:list={[img, 'dark:hidden']} widths={widths} sizes={sizes} />
+		<Image src={dark} alt={alt} class:list={[img, 'light:hidden']} widths={widths} sizes={sizes} />
+	</div>
+	{caption && <figcaption class={figcaption}>{caption}</figcaption>}
+</figure>

@@ -1,0 +1,99 @@
+---
+// Comments from r/selfhosted on a slow, endless marquee that pauses on hover and stands still for readers who prefer less motion
+const comments = [
+	{ author: 'lordpuddingcup', text: 'Easily one of the best OSS that’s come out can’t get enough stars', url: 'https://www.reddit.com/r/selfhosted/comments/1yhtuqi/comment/19txkdr1i4g76/' },
+	{
+		author: 'Fuzzdump',
+		text: 'Thank you for making this and forcing me and my users to switch to passkeys and saving me from a gazillion user password resets over the past several years. 😅',
+		url: 'https://www.reddit.com/r/selfhosted/comments/1yhtuqi/comment/19txpiylbgydg/'
+	},
+	{
+		author: 'Nordikk',
+		text: 'Upgrade went super flawless, really like the new UI. Thank you for your work! My life is so much better since I switched to Pocket ID lol.',
+		url: 'https://www.reddit.com/r/selfhosted/comments/1yhtuqi/comment/19txqn8v0fe2s/'
+	},
+	{ author: 'Angelsomething', text: 'Nice! It’s by far my most useful self-hosted app.', url: 'https://www.reddit.com/r/selfhosted/comments/1yhtuqi/comment/19txlryy8ptdu/' },
+	{ author: 'Temporary-Mode5763', text: 'Incredible piece of software, thank you', url: 'https://www.reddit.com/r/selfhosted/comments/1yhtuqi/comment/19txktai8exhg/' },
+	{
+		author: 'huzzyz',
+		text: 'I have been using Pocket ID since 2025 and it has been an excellent experience. It was incredibly easy to set up uses very few resources, and does exactly what I need without any unnecessary complexity.',
+		url: 'https://www.reddit.com/r/selfhosted/comments/1uunxeq/comment/ox5k1yp/'
+	},
+	{ author: 'mamwybejane', text: 'Amazing. Favorite self hosted service by far!', url: 'https://www.reddit.com/r/selfhosted/comments/1uunxeq/comment/ox4yk42/' },
+	{
+		author: 'Asfalots',
+		text: 'The only Auth application I could install and not even think about it later. You did an amazing job with this application.',
+		url: 'https://www.reddit.com/r/selfhosted/comments/1uunxeq/comment/ox5bnx2/'
+	},
+	{
+		author: 'hometechgeek',
+		text: 'Love PocketID, used for a while now, very nice design and stability, works so well with cloudflare tunnels.',
+		url: 'https://www.reddit.com/r/selfhosted/comments/1uunxeq/comment/ox54bsj/'
+	},
+	{
+		author: 'ProletariatPat',
+		text: "I put Pocket ID on a VPS (it's so light) and I've never looked back. Thank you, it's amazing!",
+		url: 'https://www.reddit.com/r/selfhosted/comments/1uunxeq/comment/ox5r4kn/'
+	},
+	{ author: 'dakoellis', text: 'All praise for pocket ID is warranted. This is a freakin awesome project', url: 'https://www.reddit.com/r/selfhosted/comments/1uunxeq/comment/ox666ua/' },
+	{
+		author: 'RedditNotFreeSpeech',
+		text: "It's so stinking simple to integrate and use and I can spend my time working on the subject matter pieces of my application.",
+		url: 'https://www.reddit.com/r/selfhosted/comments/1uunxeq/comment/ox7ntk1/'
+	},
+	{ author: 'unlevels', text: 'Love pocket id, its so simple to setup and visually pleasing!', url: 'https://www.reddit.com/r/selfhosted/comments/1uunxeq/comment/ox8jve5/' },
+	{
+		author: 'Funny-Satisfaction-1',
+		text: "I've really appreciated how easy pocket-id has been to setup and administer in my homelab.",
+		url: 'https://www.reddit.com/r/selfhosted/comments/1q287q1/comment/nxbo2xm/'
+	},
+	{
+		author: 'mydarb',
+		text: 'I just installed Pocket ID on Wednesday and was very impressed at how simple it was. Two hours from when I started it was running and all of my apps that support oidc were configured.',
+		url: 'https://www.reddit.com/r/selfhosted/comments/1q287q1/comment/nxc388t/'
+	}
+];
+const card = 'flex h-60 w-[min(80vw,23rem)] shrink-0 flex-col justify-between gap-4 rounded-[1.75rem] bg-tray p-6 transition-colors hover:bg-chip';
+const initial = (name: string) => name.replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase();
+---
+
+<div class="group overflow-hidden mask-[linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] motion-reduce:overflow-x-auto motion-reduce:mask-none">
+	{/* The list repeats once, so shifting it by half its width loops without a seam, and the copy is hidden from screen readers */}
+	<div data-marquee class="flex w-max animate-marquee gap-4 pr-4 group-hover:[animation-play-state:paused] motion-reduce:animate-none">
+		{
+			[0, 1].map((copy) =>
+				comments.map((c) => (
+					<a href={c.url} class={card} aria-hidden={copy === 1 ? 'true' : undefined} tabindex={copy === 1 ? -1 : undefined}>
+						<div>
+							<span class="block h-6 font-display text-5xl leading-[0.9] text-ink-subtle" aria-hidden="true">“</span>
+							<blockquote class="mt-2 line-clamp-4 text-[0.9375rem] leading-relaxed text-ink">{c.text}</blockquote>
+						</div>
+						<span class="flex items-center gap-3">
+							{/* An initial in the display face, the way the app draws avatars */}
+							<span class="grid size-9 shrink-0 place-items-center rounded-full bg-canvas font-display text-base text-ink">{initial(c.author)}</span>
+							<span class="min-w-0 leading-tight">
+								<span class="block truncate text-sm font-semibold text-ink">u/{c.author}</span>
+								<span class="block text-xs text-ink-muted">on r/selfhosted</span>
+							</span>
+						</span>
+					</a>
+				))
+			)
+		}
+	</div>
+</div>
+
+<script>
+	// The page is prerendered, so the quotes are shuffled in the browser to show a different order on every visit
+	const track = document.querySelector<HTMLElement>('[data-marquee]')!;
+	const cards = [...track.children];
+	const count = cards.length / 2;
+	const order = [...Array(count).keys()];
+	for (let i = count - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[order[i], order[j]] = [order[j], order[i]];
+	}
+
+	// Both copies take the same order, so the loop stays seamless
+	track.append(...order.map((i) => cards[i]), ...order.map((i) => cards[count + i]));
+</script>
